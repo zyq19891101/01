@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>短剧AI指令生成器 - Chrome版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+        
+        .content {
+            padding: 30px;
+            min-height: 600px;
+        }
+        
+        .tab-container {
+            display: flex;
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            padding: 15px 25px;
+            font-size: 1rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #6b7280;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            color: #667eea;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #374151;
+            font-weight: 500;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .result-box {
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 300px;
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 20px;
+            font-family: 'Consolas', monospace;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .copy-btn {
+            background: #10b981;
+            margin-top: 15px;
+        }
+        
+        .clear-btn {
+            background: #ef4444;
+            margin-top: 15px;
+            margin-left: 10px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 2px solid #10b981;
+        }
+        
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #ef4444;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .tab {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+        }
+        
+        .prompt-examples {
+            background: #f0f9ff;
+            border: 2px dashed #3b82f6;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .prompt-examples h3 {
+            color: #1e40af;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .prompt-examples h3 i {
+            margin-right: 10px;
+        }
+        
+        .example {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #3b82f6;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .example:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .example h4 {
+            color: #1e40af;
+            margin-bottom: 5px;
+        }
+        
+        .example p {
+            color: #4b5563;
+            font-size: 0.9rem;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-film"></i> 短剧AI指令生成器</h1>
+            <p>专业短剧生产全流程AI指令 - 专为Chrome优化</p>
+        </div>
+        
+        <div class="content">
+            <div class="tab-container">
+                <button class="tab active" onclick="switchTab('topic')">
+                    <i class="fas fa-lightbulb"></i> 爆款选题
+                </button>
+                <button class="tab" onclick="switchTab('script')">
+                    <i class="fas fa-scroll"></i> 剧本生成
+                </button>
+                <button class="tab" onclick="switchTab('production')">
+                    <i class="fas fa-video"></i> 制作方案
+                </button>
+                <button class="tab" onclick="switchTab('analysis')">
+                    <i class="fas fa-chart-line"></i> 数据分析
+                </button>
+                <button class="tab" onclick="switchTab('strategy')">
+                    <i class="fas fa-rocket"></i> 发布策略
+                </button>
+                <button class="tab" onclick="switchTab('quick')">
+                    <i class="fas fa-bolt"></i> 快速生成
+                </button>
+            </div>
+            
+            <!-- 提示消息 -->
+            <div id="alertBox"></div>
+            
+            <!-- 爆款选题 -->
+            <div id="topic" class="tab-content active">
+                <div class="form-group">
+                    <label><i class="fas fa-mobile-alt"></i> 目标平台</label>
+                    <select id="platform" class="form-control">
+                        <option value="douyin">抖音 (前3秒黄金法则)</option>
+                        <option value="kuaishou">快手 (真实感最重要)</option>
+                        <option value="video_wechat">视频号 (情感共鸣)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-money-bill-wave"></i> 预算水平</label>
+                    <select id="budget" class="form-control">
+                        <option value="low">低成本 (1千-1万元)</option>
+                        <option value="medium" selected>中成本 (1-10万元)</option>
+                        <option value="high">高成本 (10万元以上)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-theater-masks"></i> 题材类型</label>
+                    <select id="genre" class="form-control">
+                        <option value="sweet" selected>甜宠 (霸道总裁爱上我)</option>
+                        <option value="suspense">悬疑 (层层反转烧脑)</option>
+                        <option value="revenge">复仇 (逆袭打脸爽文)</option>
+                        <option value="urban">都市 (现实职场生活)</option>
+                        <option value="fantasy">奇幻 (穿越重生异能)</option>
+                        <option value="workplace">职场 (办公室斗争)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-edit"></i> 特别要求 (选填)</label>
+                    <textarea id="specialRequest" class="form-control" rows="3" placeholder="例如：需要包含00后喜欢的元素，要有品牌植入空间..."></textarea>
+                </div>
+                
+                <button class="btn" onclick="generateTopic()">
+                    <i class="fas fa-bolt"></i> 生成爆款选题
+                </button>
+                
+                <div class="result-box" id="topicResult"></div>
+                <button class="btn copy-btn" onclick="copyResult('topicResult')">
+                    <i class="fas fa-copy"></i> 复制指令
+                </button>
+                <button class="btn clear-btn" onclick="clearResult('topicResult')">
+                    <i class="fas fa-trash"></i> 清空
+                </button>
+            </div>
+            
+            <!-- 剧本生成 -->
+            <div id="script" class="tab-content">
+                <div class="form-group">
+                    <label><i class="fas fa-lightbulb"></i> 核心概念</label>
+                    <input type="text" id="concept" class="form-control" 
+                           placeholder="例如：普通女孩意外获得读心术，发现冷酷总裁暗恋自己十年">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-list-ol"></i> 总集数</label>
+                    <input type="number" id="episodes" class="form-control" value="30" min="10" max="100">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-users"></i> 人物设定 (选填)</label>
+                    <textarea id="characters" class="form-control" rows="3" 
+                              placeholder="例如：女主 - 普通上班族，男主 - 表面冷酷内心温柔的总裁"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-star"></i> 关键元素 (选填)</label>
+                    <input type="text" id="keyElements" class="form-control" 
+                           placeholder="例如：反转、冲突、情感爆发点、复仇">
+                </div>
+                
+                <button class="btn" onclick="generateScript()">
+                    <i class="fas fa-bolt"></i> 生成剧本方案
+                </button>
+                
+                <div class="result-box" id="scriptResult"></div>
+                <button class="btn copy-btn" onclick="copyResult('scriptResult')">
+                    <i class="fas fa-copy"></i> 复制指令
+                </button>
+                <button class="btn clear-btn" onclick="clearResult('scriptResult')">
+                    <i class="fas fa-trash"></i> 清空
+                </button>
+            </div>
+            
+            <!-- 制作方案 -->
+            <div id="production" class="tab-content">
+                <div class="form-group">
+                    <label><i class="fas fa-money-bill-wave"></i> 总预算 (元)</label>
+                    <input type="number" id="totalBudget" class="form-control" value="50000">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-users"></i> 团队人数</label>
+                    <input type="number" id="teamSize" class="form-control" value="5" min="1" max="20">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-calendar-day"></i> 拍摄天数</label>
+                    <input type="number" id="shootingDays" class="form-control" value="10" min="1" max="30">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-camera"></i> 已有设备 (选填)</label>
+                    <textarea id="equipment" class="form-control" rows="3" 
+                              placeholder="例如：iPhone 14 Pro、DJI稳定器、罗德麦克风"></textarea>
+                </div>
+                
+                <button class="btn" onclick="generateProductionPlan()">
+                    <i class="fas fa-bolt"></i> 生成制作方案
+                </button>
+                
+                <div class="result-box" id="productionResult"></div>
+                <button class="btn copy-btn" onclick="copyResult('productionResult')">
+                    <i class="fas fa-copy"></i> 复制指令
+                </button>
+                <button class="btn clear-btn" onclick="clearResult('productionResult')">
+                    <i class="fas fa-trash"></i> 清空
+                </button>
+            </div>
+            
+            <!-- 数据分析 -->
+            <div id="analysis" class="tab-content">
+                <div class="form-group">
+                    <label><i class="fas fa-hashtag"></i> 剧集编号</label>
+                    <input type="number" id="episodeNum" class="form-control" value="1">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-percentage"></i> 完播率 (%)</label>
+                    <input type="number" id="completionRate" class="form-control" value="25" min="0" max="100">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-clock"></i> 平均观看时长 (秒)</label>
+                    <input type="number" id="avgWatchTime" class="form-control" value="35">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-comments"></i> 热门评论 (每行一条)</label>
+                    <textarea id="comments" class="form-control" rows="5" 
+placeholder="例如：
+太好看了，根本停不下来！
+男主好帅，女主好美！
+剧情有点拖沓，希望能快点
+第三集的反转太精彩了！
+什么时候更新下一集？"></textarea>
+                </div>
+                
+                <button class="btn" onclick="generateAnalysis()">
+                    <i class="fas fa-bolt"></i> 生成分析报告
+                </button>
+                
+                <div class="result-box" id="analysisResult"></div>
+                <button class="btn copy-btn" onclick="copyResult('analysisResult')">
+                    <i class="fas fa-copy"></i> 复制指令
+                </button>
+                <button class="btn clear-btn" onclick="clearResult('analysisResult')">
+                    <i class="fas fa-trash"></i> 清空
+                </button>
+            </div>
+            
+            <!-- 发布策略 -->
+            <div id="strategy" class="tab-content">
+                <div class="form-group">
+                    <label><i class="fas fa-globe"></i> 目标平台 (可多选)</label>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                        <label style="display: flex; align-items: center;">
+                            <input type="checkbox" name="strategyPlatforms" value="douyin" checked> 抖音
+                        </label>
+                        <label style="display: flex; align-items: center;">
+                            <input type="checkbox" name="strategyPlatforms" value="kuaishou" checked> 快手
+                        </label>
+                        <label style="display: flex; align-items: center;">
+                            <input type="checkbox" name="strategyPlatforms" value="video_wechat"> 视频号
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-calendar-alt"></i> 发布类型</label>
+                    <select id="releaseType" class="form-control">
+                        <option value="daily">日更 (每天1-3集)</option>
+                        <option value="weekly3">周更3集 (每周3集)</option>
+                        <option value="weekly">周更 (每周1集)</option>
+                        <option value="batch">全集发布 (一次性发布)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-user-friends"></i> 目标受众</label>
+                    <input type="text" id="targetAudience" class="form-control" 
+                           value="18-30岁年轻女性，喜欢甜宠剧情">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-list-ol"></i> 总集数</label>
+                    <input type="number" id="totalEpisodes" class="form-control" value="30">
+                </div>
+                
+                <button class="btn" onclick="generateStrategy()">
+                    <i class="fas fa-bolt"></i> 生成发布策略
+                </button>
+                
+                <div class="result-box" id="strategyResult"></div>
+                <button class="btn copy-btn" onclick="copyResult('strategyResult')">
+                    <i class="fas fa-copy"></i> 复制指令
+                </button>
+                <button class="btn clear-btn" onclick="clearResult('strategyResult')">
+                    <i class="fas fa-trash"></i> 清空
+                </button>
+            </div>
+            
+            <!-- 快速生成 -->
+            <div id="quick" class="tab-content">
+                <div class="form-group">
+                    <label><i class="fas fa-bolt"></i> 选择快速模板</label>
+                    <select id="quickTemplate" class="form-control" onchange="loadQuickTemplate()">
+                        <option value="">-- 选择模板 --</option>
+                        <option value="sweet_1">甜宠爆款：霸道总裁系列</option>
+                        <option value="sweet_2">甜宠爆款：校园纯爱系列</option>
+                        <option value="revenge_1">复仇爽剧：逆袭打脸系列</option>
+                        <option value="suspense_1">悬疑烧脑：层层反转系列</option>
+                        <option value="urban_1">都市现实：职场逆袭系列</option>
+                        <option value="fantasy_1">奇幻穿越：异能重生系列</option>
+                    </select>
+                </div>
+                
+                <div id="quickResult"></div>
+                
+                <div class="prompt-examples">
+                    <h3><i class="fas fa-magic"></i> 一键生成AI指令</h3>
+                    
+                    <div class="example" onclick="loadExample('example1')">
+                        <h4>抖音爆款甜宠剧</h4>
+                        <p>生成一个适合抖音平台的低成本甜宠短剧方案，包含完整的人物设定和分集大纲</p>
+                    </div>
+                    
+                    <div class="example" onclick="loadExample('example2')">
+                        <h4>快手真实感复仇剧</h4>
+                        <p>制作一个具有真实感的快手复仇短剧，强调情感共鸣和人物成长</p>
+                    </div>
+                    
+                    <div class="example" onclick="loadExample('example3')">
+                        <h4>视频号情感治愈剧</h4>
+                        <p>创作一个适合视频号传播的情感治愈短剧，强调价值观和情感共鸣</p>
+                    </div>
+                    
+                    <div class="example" onclick="loadExample('example4')">
+                        <h4>全平台悬疑剧</h4>
+                        <p>设计一个适合抖音、快手、视频号同步发布的悬疑短剧，包含多平台差异化策略</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 加载动画 -->
+            <div class="loading" id="loading">
+                <div class="loading-spinner"></div>
+                <p>正在生成AI指令，请稍候...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 显示提示消息
+        function showAlert(message, type = 'success') {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.innerHTML = `
+                <div class="alert alert-${type}">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                    ${message}
+                </div>
+            `;
+            alertBox.style.display = 'block';
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                alertBox.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 切换标签页
+        function switchTab(tabName) {
+            // 隐藏所有标签页
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 移除所有标签的active类
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 显示选中的标签页
+            document.getElementById(tabName).classList.add('active');
+            
+            // 激活对应的标签按钮
+            event.target.classList.add('active');
+            
+            // 如果切换到快速生成标签，加载示例
+            if (tabName === 'quick') {
+                loadQuickTemplate();
+            }
+        }
+        
+        // 显示加载动画
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+        
+        // 隐藏加载动画
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        // 生成爆款选题
+        function generateTopic() {
+            showLoading();
+            
+            const platform = document.getElementById('platform').value;
+            const budget = document.getElementById('budget').value;
+            const genre = document.getElementById('genre').value;
+            const specialRequest = document.getElementById('specialRequest').value;
+            
+            // 模拟生成过程
+            setTimeout(() => {
+                const platformNames = {
+                    'douyin': '抖音',
+                    'kuaishou': '快手',
+                    'video_wechat': '视频号'
+                };
+                
+                const genreNames = {
+                    'sweet': '甜宠',
+                    'suspense': '悬疑',
+                    'revenge': '复仇',
+                    'urban': '都市',
+                    'fantasy': '奇幻',
+                    'workplace': '职场'
+                };
+                
+                const budgetNames = {
+                    'low': '低成本 (1千-1万元)',
+                    'medium': '中成本 (1-10万元)',
+                    'high': '高成本 (10万元以上)'
+                };
+                
+                const now = new Date().toLocaleString();
+                
+                let prompt = `# 🎬 爆款选题生成指令
+
+## 基本信息
+- **目标平台**: ${platformNames[platform]}
+- **预算水平**: ${budgetNames[budget]}
+- **题材类型**: ${genreNames[genre]}
+- **生成时间**: ${now}
+
+## 平台特性分析
+${platformNames[platform]}平台的核心算法偏好：
+1. **完播率权重**: 35% - 前3秒设计至关重要
+2. **互动率权重**: 25% - 评论、点赞、分享
+3. **复看率权重**: 20% - 内容要有重复观看价值
+4. **转化率权重**: 20% - 关注、转化、付费
+
+## 三个爆款选题方案
+
+### 方案一：高概念反转剧
+**核心概念**: 普通${genreNames[genre]}的极致反转
+**目标受众**: 18-30岁，${platformNames[platform]}重度用户
+**情绪钩子**: 前3秒展示"最不可能"的反转画面
+**对标案例**: 《xxx》类似爆款
+**变现路径**: 广告植入 + 付费解锁 + 电商带货
+**预算分配**: 拍摄60% + 演员20% + 后期20%
+
+### 方案二：强情感共鸣剧
+**核心概念**: ${genreNames[genre]}中的极致情感体验
+**目标受众**: 情感需求强烈的年轻女性
+**情绪钩子**: 3秒内引发强烈共情的场景
+**对标案例**: 《xxx》情感爆款
+**变现路径**: 情感课程 + 社群运营 + IP授权
+**预算分配**: 演员30% + 场景40% + 音乐30%
+
+### 方案三：低成本创新剧
+**核心概念**: 用创意弥补预算不足的${genreNames[genre]}
+**目标受众**: 喜欢新鲜创意的Z世代
+**情绪钩子**: 从未见过的表现形式
+**对标案例**: 《xxx》创意爆款
+**变现路径**: 品牌合作 + 模板售卖 + 培训课程
+**预算分配**: 创意70% + 拍摄20% + 演员10%`;
+                
+                if (specialRequest) {
+                    prompt += `\n\n## 特别要求\n${specialRequest}`;
+                }
+                
+                prompt += `\n\n## 执行建议
+1. **优先测试**: 用方案三做最小可行性测试
+2. **数据驱动**: 发布后24小时根据数据调整
+3. **矩阵发布**: 同一内容剪辑3个版本测试
+4. **互动设计**: 每集设计2个互动点引导评论
+
+## 使用说明
+将上述指令复制到ChatGPT/Claude/DeepSeek中，AI会为您生成详细的方案。`;
+
+                document.getElementById('topicResult').textContent = prompt;
+                hideLoading();
+                showAlert('爆款选题生成成功！', 'success');
+            }, 1000);
+        }
+        
+        // 生成剧本
+        function generateScript() {
+            showLoading();
+            
+            const concept = document.getElementById('concept').value;
+            const episodes = document.getElementById('episodes').value;
+            const characters = document.getElementById('characters').value;
+            const keyElements = document.getElementById('keyElements').value;
+            
+            setTimeout(() => {
+                const now = new Date().toLocaleString();
+                
+                let prompt = `# 📝 短剧剧本生成指令
+
+## 项目概况
+- **核心概念**: ${concept}
+- **总集数**: ${episodes}集
+- **单集时长**: 45-90秒
+- **生成时间**: ${now}
+
+## 人物设定
+${characters || '【待填写】主要人物关系'}
+
+## 关键元素
+${keyElements || '反转、冲突、情感爆发'}
+
+## 分集大纲模板（前3集示例）
+
+### 第1集：开局引爆
+**时长**: 45秒
+**前3秒**: 高冲突/高悬念/高情绪画面
+**情节结构**:
+- 0-3秒: 情绪钩子（必须抓人）
+- 4-20秒: 背景介绍 + 冲突引入
+- 21-35秒: 冲突升级 + 首次反转
+- 36-45秒: 悬念设置 + 下集预告
+**核心对白**: 不超过10字的金句
+**互动设计**: "如果你是TA，你会怎么做？评论区见"
+
+### 第2集：矛盾深化
+**时长**: 50秒
+**前3秒**: 延续上集悬念
+**情节结构**:
+- 0-10秒: 上集回顾 + 本集新冲突
+- 11-30秒: 矛盾发展 + 人物关系变化
+- 31-40秒: 小高潮 + 情感爆发
+- 41-50秒: 新悬念 + 互动引导
+**核心对白**: 情感浓度最高的句子
+**互动设计**: "猜猜TA会如何选择？点赞过万提前更新"
+
+### 第3集：首次付费点
+**时长**: 60秒
+**关键点**: 设置首次付费转化
+**情节结构**:
+- 0-15秒: 快速进入核心冲突
+- 16-40秒: 多线并行 + 节奏加快
+- 41-55秒: 高潮前奏 + 情绪铺垫
+- 56-60秒: 付费引导 + 钩子设计
+**付费策略**: 前3集免费，第4集开始付费
+**转化话术**: "解锁下一集，看TA如何逆袭"
+
+## 完整指令模板
+请为以上核心概念创作完整的${episodes}集短剧剧本，要求：
+1. 每集必须有完整的分镜脚本
+2. 前3秒必须设计抓人眼球的情绪钩子
+3. 每集至少包含2个情绪转折点
+4. 对话必须口语化，避免书面语
+5. 第3集、第6集、第9集必须设计付费转化点
+6. 提供多版本结局的可能性分析
+
+请按照以下格式输出：
+- 第1集：标题 + 分镜脚本 + 对白 + 互动设计
+- 第2集：标题 + 分镜脚本 + 对白 + 互动设计
+- ...
+- 变现策略：广告植入点 + 付费点设计
+- 数据预测：完播率 + 互动率 + 爆款概率`;
+
+                document.getElementById('scriptResult').textContent = prompt;
+                hideLoading();
+                showAlert('剧本生成指令已创建！', 'success');
+            }, 1000);
+        }
+        
+        // 生成制作方案
+        function generateProductionPlan() {
+            showLoading();
+            
+            const budget = document.getElementById('totalBudget').value;
+            const teamSize = document.getElementById('teamSize').value;
+            const shootingDays = document.getElementById('shootingDays').value;
+            const equipment = document.getElementById('equipment').value;
+            
+            setTimeout(() => {
+                const now = new Date().toLocaleString();
+                
+                // 预算分配逻辑
+                let budgetDist;
+                if (budget < 10000) {
+                    budgetDist = {
+                        "演员": "30%",
+                        "设备租赁": "20%",
+                        "场地": "15%",
+                        "后期": "25%",
+                        "应急": "10%"
+                    };
+                } else if (budget < 50000) {
+                    budgetDist = {
+                        "演员": "25%",
+                        "设备": "25%",
+                        "场地": "20%",
+                        "后期": "20%",
+                        "宣发": "10%"
+                    };
+                } else {
+                    budgetDist = {
+                        "演员": "30%",
+                        "制作": "35%",
+                        "后期特效": "20%",
+                        "宣发运营": "15%"
+                    };
+                }
+                
+                let prompt = `# 🎥 短剧制作方案生成指令
+
+## 项目概况
+- **总预算**: ${budget}元
+- **团队规模**: ${teamSize}人
+- **拍摄天数**: ${shootingDays}天
+- **生成时间**: ${now}
+${equipment ? `- **已有设备**: ${equipment}` : ''}
+
+## 核心需求
+请基于以上配置，生成详细的短剧制作方案，包括：
+
+### 1. 预算分配方案
+${JSON.stringify(budgetDist, null, 2)}
+
+### 2. 团队分工建议
+- 导演/编剧职责
+- 摄影/灯光职责
+- 演员管理方案
+- 后期制作流程
+
+### 3. 拍摄计划表
+- 分天拍摄计划
+- 每个场景的具体安排
+- 备用方案（天气/设备故障等）
+
+### 4. 设备清单推荐
+- 必须购买的设备
+- 可以租赁的设备
+- 设备替代方案
+- 省钱技巧
+
+### 5. 质量控制体系
+- 拍摄前检查清单
+- 每日拍摄质量控制
+- 后期制作标准
+- 应急处理预案
+
+### 6. 专业建议
+- 手机拍摄的专业参数设置
+- 低成本灯光方案（500元内）
+- 免费/低成本后期软件推荐
+- 效率最高的拍摄顺序
+
+## 输出要求
+请提供可执行的详细方案，包含具体的时间表、预算分配表、设备清单、人员分工表等。`;
+
+                document.getElementById('productionResult').textContent = prompt;
+                hideLoading();
+                showAlert('制作方案指令已生成！', 'success');
+            }, 1000);
+        }
+        
+        // 生成数据分析
+        function generateAnalysis() {
+            showLoading();
+            
+            const episodeNum = document.getElementById('episodeNum').value;
+            const completionRate = document.getElementById('completionRate').value;
+            const avgWatchTime = document.getElementById('avgWatchTime').value;
+            const comments = document.getElementById('comments').value;
+            
+            setTimeout(() => {
+                const now = new Date().toLocaleString();
+                
+                let prompt = `# 📊 短剧数据分析指令
+
+## 数据概况
+- **分析剧集**: 第${episodeNum}集
+- **分析时间**: ${now}
+- **数据周期**: 发布后24小时
+
+## 核心数据
+\`\`\`json
+{
+  "完播率": "${completionRate}%",
+  "平均观看时长": "${avgWatchTime}秒",
+  "互动率": "待填写",
+  "分享率": "待填写",
+  "涨粉数": "待填写"
+}
+\`\`\`
+
+## 用户反馈
+\`\`\`
+${comments || '暂无评论数据'}
+\`\`\`
+
+## 分析需求
+请基于以上数据，完成以下分析任务：
+
+### 1. 问题诊断分析
+- 识别前3秒钩子是否有效
+- 分析中间节奏是否有问题
+- 评估结尾设计是否合理
+- 定位具体流失时间点
+
+### 2. 用户情感分析
+- 分析评论中的情感倾向
+- 识别用户最感兴趣的点
+- 发现用户不满意的方面
+- 提取用户建议和期望
+
+### 3. 竞品对比分析
+- 与同类爆款短剧对比
+- 分析差异化优势
+- 发现可改进的空间
+- 学习竞品的成功元素
+
+### 4. 优化建议输出
+- 立即执行的优化项（24小时内）
+- A/B测试建议（测试变量和方案）
+- 长期优化项（需要时间积累）
+- 下集预优化（基于本集数据的调整）
+
+### 5. 数据监控方案
+- 关键指标监控阈值
+- 预警机制设计
+- 数据复盘频率
+- 迭代优化流程
+
+## 输出格式要求
+请以专业数据分析报告的形式输出，包含：
+- 执行摘要
+- 详细分析
+- 具体建议
+- 行动计划
+- 成功指标`;
+
+                document.getElementById('analysisResult').textContent = prompt;
+                hideLoading();
+                showAlert('数据分析指令已生成！', 'success');
+            }, 1000);
+        }
+        
+        // 生成发布策略
+        function generateStrategy() {
+            showLoading();
+            
+            const platforms = Array.from(document.querySelectorAll('input[name="strategyPlatforms"]:checked'))
+                .map(cb => cb.value);
+            const releaseType = document.getElementById('releaseType').value;
+            const targetAudience = document.getElementById('targetAudience').value;
+            const totalEpisodes = document.getElementById('totalEpisodes').value;
+            
+            setTimeout(() => {
+                const platformNames = {
+                    'douyin': '抖音',
+                    'kuaishou': '快手',
+                    'video_wechat': '视频号'
+                };
+                
+                const releaseTypes = {
+                    'daily': '日更',
+                    'weekly3': '周更3集',
+                    'weekly': '周更',
+                    'batch': '全集发布'
+                };
+                
+                const now = new Date().toLocaleString();
+                
+                let prompt = `# 🚀 短剧发布策略指令
+
+## 项目配置
+- **目标平台**: ${platforms.map(p => platformNames[p]).join('、')}
+- **发布类型**: ${releaseTypes[releaseType]}
+- **目标受众**: ${targetAudience}
+- **总集数**: ${totalEpisodes}集
+- **生成时间**: ${now}
+
+## 策略需求
+请为以上配置制定完整的多平台发布策略，包括：
+
+### 1. 平台差异化策略
+针对每个平台的特性，制定不同的：
+- 内容剪辑策略
+- 发布时间策略
+- 互动设计策略
+- 变现路径设计
+
+### 2. 发布日历规划
+制定详细的发布计划：
+- 预热期策略（开播前3天）
+- 首播期策略（第1-3天）
+- 持续期策略（第4天以后）
+- 爆发期策略（数据爆发时）
+
+### 3. 内容矩阵设计
+- 正片版本（不同平台的不同剪辑）
+- 花絮内容（幕后、NG镜头等）
+- 互动内容（投票、话题、挑战赛）
+- 衍生内容（角色解读、剧情分析）
+
+### 4. 数据监控体系
+- 核心KPI设定
+- 预警机制设计
+- 数据复盘流程
+- 迭代优化方案
+
+### 5. 危机应对预案
+- 平台限流处理
+- 负面舆情应对
+- 技术故障解决
+- 竞争冲击应对
+
+### 6. 团队协作方案
+- 人员分工
+- 工作流程
+- 沟通机制
+- 效率工具推荐
+
+## 输出要求
+请提供可执行的详细策略文档，包含：
+- 具体的时间表
+- 每个平台的具体操作
+- 数据监控表格模板
+- 应急预案流程图`;
+
+                document.getElementById('strategyResult').textContent = prompt;
+                hideLoading();
+                showAlert('发布策略指令已生成！', 'success');
+            }, 1000);
+        }
+        
+        // 加载快速模板
+        function loadQuickTemplate() {
+            const template = document.getElementById('quickTemplate').value;
+            if (!template) return;
+            
+            let content = '';
+            
+            switch(template) {
+                case 'sweet_1':
+                    content = `# 甜宠爆款：霸道总裁系列
+
+## 核心概念
+普通女孩意外救下霸道总裁，被要求假装未婚妻应付家族，却在相处中假戏真做。
+
+## AI指令
+请为这个"霸道总裁爱上我"的甜宠短剧创作完整方案，要求：
+
+1. **平台适配**：针对抖音平台优化（前3秒黄金法则）
+2. **人物设定**：女主（坚韧善良的普通女孩）、男主（表面冷酷内心温柔的霸总）
+3. **情节结构**：30集，每集45-60秒
+4. **情感曲线**：从契约关系到真爱，包含吃醋、误会、救赎等经典桥段
+5. **付费设计**：第10集开始设置付费点
+6. **变现路径**：广告植入（化妆品、服装）、付费观看、IP衍生
+
+请输出：
+- 完整的分集大纲（前10集详细）
+- 人物小传和关系图
+- 拍摄制作建议（低成本方案）
+- 多平台发布策略
+- 数据预测和风险控制`;
+                    break;
+                    
+                case 'revenge_1':
+                    content = `# 复仇爽剧：逆袭打脸系列
+
+## 核心概念
+被丈夫和闺蜜双重背叛的豪门太太，假死后改头换面归来，一步步让仇人身败名裂。
+
+## AI指令
+请为这个复仇逆袭短剧创作完整方案，要求：
+
+1. **情绪设计**：前3秒展示最惨状态，快速进入复仇节奏
+2. **复仇节奏**：每集一个复仇小目标，层层递进
+3. **智商在线**：女主复仇手段要高明，不能降智
+4. **情感共鸣**：加入女性独立、自我成长的主题
+5. **爽点分布**：每集至少3个爽点（打脸时刻）
+6. **多线并行**：商业复仇+情感复仇+社会性复仇
+
+请输出：
+- 复仇计划路线图
+- 分集情节设计（如何一步步复仇）
+- 人物动机深度分析
+- 拍摄风格建议（电影感复仇剧）
+- 社交媒体传播策略`;
+                    break;
+            }
+            
+            document.getElementById('quickResult').innerHTML = `
+                <div class="result-box">${content}</div>
+                <button class="btn copy-btn" onclick="navigator.clipboard.writeText('${content.replace(/\n/g, '\\n')}')">
+                    <i class="fas fa-copy"></i> 复制指令
+                </button>
+            `;
+        }
+        
+        // 加载示例
+        function loadExample(exampleId) {
+            let content = '';
+            
+            switch(exampleId) {
+                case 'example1':
+                    content = `请为我创作一个适合抖音平台的甜宠短剧：
+
+## 核心要求
+1. **题材类型**: 霸道总裁甜宠
+2. **目标受众**: 18-28岁年轻女性
+3. **预算水平**: 低成本（1万元以内）
+4. **集数规划**: 20集，每集45-60秒
+5. **核心看点**: 契约恋爱、先婚后爱、豪门恩怨
+
+## 需要包含的内容
+1. **人物设定**:
+   - 女主：坚韧善良的普通女孩
+   - 男主：表面冷酷内心温柔的霸总
+   - 女配：心机前女友/商业对手
+   - 男配：温柔守护的学长
+
+2. **情节结构**:
+   - 前3集：契约签订，假扮情侣
+   - 4-10集：日常相处，感情升温
+   - 11-15集：危机出现，感情考验
+   - 16-20集：真相大白，完美结局
+
+3. **平台适配**:
+   - 抖音特性：前3秒必须有爆点
+   - 节奏要求：每15秒一个小转折
+   - 互动设计：每集结尾引导评论
+
+4. **变现设计**:
+   - 广告植入点：化妆品、服装、饰品
+   - 付费点设计：第8集开始付费解锁
+   - 电商带货：剧中同款商品
+
+## 输出要求
+请以专业编剧的角度，输出完整的创作方案，包括分集大纲、人物小传、拍摄建议、运营策略。`;
+                    break;
+                    
+                case 'example2':
+                    content = `请为我创作一个具有真实感的快手复仇短剧：
+
+## 核心概念
+被凤凰男丈夫背叛的农村媳妇，在离婚后逆袭成为企业家，让前夫一家后悔莫及。
+
+## 平台特性
+1. **快手风格**：真实感强，接地气
+2. **用户特点**：注重情感共鸣，喜欢真实故事
+3. **内容节奏**：可以稍慢，但情感要真实
+
+## 创作要求
+1. **真实细节**：农村生活细节、创业艰辛要真实
+2. **情感共鸣**：女性自强、农村女性成长主题
+3. **复仇逻辑**：合理合法，符合社会主义核心价值观
+4. **价值观导向**：正能量，鼓励女性独立
+
+## 需要包含
+- 完整的人物成长弧线
+- 农村到城市的转变细节
+- 创业过程中的真实困难
+- 情感变化的细腻描写
+- 符合快手用户审美的表达方式`;
+                    break;
+                    
+                case 'example3':
+                    content = `请为我创作一个适合视频号传播的情感治愈短剧：
+
+## 主题定位
+都市压力下的自我救赎与情感治愈
+
+## 核心概念
+在高压职场中崩溃的都市白领，辞职回到家乡小镇，在慢生活中重新找回自我，并与儿时伙伴重燃爱情。
+
+## 视频号特性
+1. **情感共鸣**：内容要有深度，能引发思考
+2. **价值观**：传递积极向上的生活态度
+3. **社交属性**：适合朋友圈分享和讨论
+4. **时长灵活**：可以60-180秒
+
+## 创作要求
+1. **情感层次**：从压抑到释放的情感变化要细腻
+2. **生活细节**：小镇生活的温馨细节
+3. **治愈过程**：不是简单的逃避，而是真正的成长
+4. **爱情描写**：克制而深沉，水到渠成
+
+## 需要包含
+- 都市与小镇的对比描写
+- 心理变化的细腻刻画
+- 治愈过程中的关键事件
+- 爱情线的自然发展
+- 适合视频号的文案风格`;
+                    break;
+                    
+                case 'example4':
+                    content = `请为我设计一个全平台悬疑短剧的差异化策略：
+
+## 剧集信息
+- **题材**：时间循环悬疑剧
+- **核心**：女主被困在同一天，必须找出真相才能逃脱
+- **集数**：15集，每集60秒
+- **预算**：中等成本（5万元）
+
+## 平台差异化需求
+
+### 抖音版本（45秒）
+- **节奏**：超快节奏，每10秒一个线索
+- **剪辑**：快速剪辑，音乐卡点
+- **互动**：每集让观众猜凶手
+- **标题**：悬念式标题，吸引点击
+
+### 快手版本（90秒）
+- **节奏**：稍慢，增加细节描写
+- **内容**：增加人物背景故事
+- **互动**：评论区讨论剧情逻辑
+- **风格**：更注重真实感和代入感
+
+### 视频号版本（120秒）
+- **节奏**：中等节奏，注重情感铺垫
+- **内容**：增加价值观解读
+- **文案**：深度文案，引发思考
+- **分享**：设计适合分享的金句
+
+## 需要输出
+- 三个平台的具体剪辑方案
+- 发布时间策略（哪个平台先发）
+- 互动设计差异化
+- 数据监控的统一点`;
+                    break;
+            }
+            
+            // 设置到快速生成标签页
+            document.getElementById('quickTemplate').value = '';
+            document.getElementById('quickResult').innerHTML = `
+                <div class="result-box">${content}</div>
+                <button class="btn copy-btn" onclick="navigator.clipboard.writeText('${content.replace(/\n/g, '\\n').replace(/'/g, "\\'")}')">
+                    <i class="fas fa-copy"></i> 复制指令
+                </button>
+            `;
+            
+            showAlert('示例已加载，点击"复制指令"使用', 'success');
+        }
+        
+        // 复制结果到剪贴板
+        function copyResult(elementId) {
+            const text = document.getElementById(elementId).textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showAlert('指令已复制到剪贴板！', 'success');
+            }).catch(err => {
+                showAlert('复制失败，请手动选择复制', 'error');
+            });
+        }
+        
+        // 清空结果
+        function clearResult(elementId) {
+            document.getElementById(elementId).textContent = '';
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            // 为表单添加示例数据
+            if (!document.getElementById('concept').value) {
+                document.getElementById('concept').value = "普通女孩意外获得读心术，发现冷酷总裁暗恋自己十年";
+            }
+            
+            // 显示欢迎信息
+            setTimeout(() => {
+                showAlert('欢迎使用短剧AI指令生成器！选择功能开始创作吧！', 'success');
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
